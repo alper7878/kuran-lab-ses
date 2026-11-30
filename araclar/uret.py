@@ -26,9 +26,22 @@ def tts():
         from yazgi_tts import YazgiTTS, RATE
         TTS = (YazgiTTS(), RATE)
     return TTS
+def adlar(sf):
+    # sure geçişlerinde okunan sure adları: meal/ad/<s>.mp3
+    T = json.load(open('araclar/sure_adlari.json')); d = 'meal/ad'; os.makedirs(d, exist_ok=True)
+    dp = f'{d}/durum.json'; durum = json.load(open(dp)) if os.path.exists(dp) else {}
+    for s, ad in enumerate(T, 1):
+        t = f'{ad} suresi.'; h = ozet(t); out = f'{d}/{s}.mp3'
+        if durum.get(str(s)) == h and os.path.exists(out): continue
+        m, rate = tts()
+        sf.write('/tmp/a.wav', m.say(temiz(t), voice=SES), rate)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/a.wav', '-af', EFEKT, '-ac', '1', '-ar', '24000', '-b:a', '32k', out], check=True)
+        durum[str(s)] = h; print('ad', s, ad, flush=True)
+    json.dump(durum, open(dp, 'w'), ensure_ascii=False, sort_keys=True)
 def main():
     g = int(sys.argv[1]); sureler = json.load(open('araclar/gruplar.json'))[g]
     import soundfile as sf
+    if g == 0: adlar(sf)
     for s in sureler:
         v = json.load(urllib.request.urlopen(SITE.format(s), timeout=60))['v']
         d = f'meal/{s}'; os.makedirs(d, exist_ok=True)
