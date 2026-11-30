@@ -1,0 +1,36 @@
+name: Kelime zamanları
+on:
+  workflow_dispatch:
+  push:
+    paths: ['araclar/zaman-baslat.txt']
+  workflow_run:
+    workflows: ['Meal sesi üret']
+    types: [completed]
+# Dış paket çalıştırılmaz: yalnız Python standart kütüphanesi ve ffmpeg.
+# Depoya yalnız zaman/ klasörü yazılır.
+permissions:
+  contents: read
+concurrency: { group: zaman, cancel-in-progress: false }
+jobs:
+  zaman:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Arapça (hafız) kelime zamanları
+        run: python araclar/zaman_ar.py
+      - name: Türkçe meal kelime zamanları
+        run: python araclar/zaman_tr.py
+      - name: Yalnız zaman dosyalarını kaydet
+        run: |
+          git config user.name "kuran-lab-ses"
+          git config user.email "actions@users.noreply.github.com"
+          git pull -q --rebase origin main || true
+          git add zaman/
+          git commit -q -m "Kelime zamanları güncellendi" || echo "değişiklik yok"
+          git push
