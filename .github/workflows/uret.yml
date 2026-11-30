@@ -1,0 +1,57 @@
+name: Meal sesi üret
+on:
+  workflow_dispatch:
+  push:
+    paths: ['araclar/baslat.txt']
+# Güvenlik: dış paketler (yazgı-tts) yalnız-okuma yetkili işlerde çalışır, depoya yazamaz.
+# Üretilen sesleri yalnız dış kod çalıştırmayan "kaydet" işi depoya yazar.
+permissions:
+  contents: read
+concurrency: { group: uret, cancel-in-progress: false }
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix: { grup: [0,1,2,3,4,5,6,7,8,9,10,11] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Araçlar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q huggingface_hub soundfile
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download
+          import subprocess, sys, hashlib
+          p = hf_hub_download('erkamk/yazgi-tts-1', 'dist/yazgi_tts-0.1.0-py3-none-any.whl')
+          h = hashlib.sha256(open(p,'rb').read()).hexdigest()
+          assert h == '69aa6de7812dee43cf1f1a51fe62823b4a8fb270befd37920e3e16c13fb92c23', 'paket değişmiş: ' + h
+          subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', p + '[hub]'], check=True)
+          PY
+      - name: Üret
+        run: python araclar/uret.py ${{ matrix.grup }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'meal-${{ matrix.grup }}', path: meal/, if-no-files-found: ignore, retention-days: 3 }
+  kaydet:
+    needs: uret
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'meal-*', path: meal/, merge-multiple: true }
+      - name: Yalnız ses ve durum dosyalarını kaydet
+        run: |
+          find meal -type f ! -name '*.mp3' ! -name 'durum.json' -print -delete
+          git config user.name "kuran-lab-ses"
+          git config user.email "actions@users.noreply.github.com"
+          git add meal/
+          git commit -q -m "Meal sesleri güncellendi" || echo "değişiklik yok"
+          git push
