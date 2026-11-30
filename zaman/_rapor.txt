@@ -1,0 +1,5 @@
+zamanlı ayet: 6236, zamansız: 0
+1:1  quran.com=6.031 (https://verses.quran.com/Alafasy/mp3/001001.mp3)  islamic.network=6.031
+2:255  quran.com=51.918 (https://verses.quran.com/Alafasy/mp3/002255.mp3)  islamic.network=51.918
+36:1  quran.com=4.563 (https://verses.quran.com/Alafasy/mp3/036001.mp3)  islamic.network=4.563
+112:1  quran.com=2.917 (https://verses.quran.com/Alafasy/mp3/112001.mp3)  islamic.network=2.917
